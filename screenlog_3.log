@@ -1,0 +1,72 @@
+
+
+U-Boot SPL 2026.01-dirty (Feb 15 2026 - 11:24:13 +0000)
+DRAM: 1024 MiB
+CPU: 1008000000Hz, AXI/AHB/APB: 3/2/2
+Trying to boot from MMC1
+
+
+U-Boot 2026.01-dirty (Feb 15 2026 - 11:24:13 +0000) Allwinner Technology
+
+CPU:   Allwinner A10 (SUN4I)
+Model: Cubietech Cubieboard
+DRAM:  1 GiB
+Core:  73 devices, 22 uclasses, devicetree: separate
+WDT:   Not starting watchdog@1c20c90
+MMC:   mmc@1c0f000: 0
+Loading Environment from FAT... Unable to read "uboot.env" from mmc0:1... 
+Setting up a 1024x768 dvi console (overscan 0x0)
+In:    serial,usbkbd
+Out:   serial,vidconsole
+Err:   serial,vidconsole
+Net:   eth0: ethernet@1c0b000
+
+starting USB...
+USB EHCI 1.00
+USB OHCI 1.0
+USB EHCI 1.00
+USB OHCI 1.0
+Bus usb@1c14000: 1 USB Device(s) found
+Bus usb@1c14400: 1 USB Device(s) found
+Bus usb@1c1c000: 1 USB Device(s) found
+Bus usb@1c1c400: 1 USB Device(s) found
+       scanning usb for storage devices... 0 Storage Device(s) found
+Hit any key to stop autoboot:  2 Hit any key to stop autoboot: 1Hit any key to stop autoboot: 0
+switch to partitions #0, OK
+mmc0 is current device
+Scanning mmc 0:1...
+78Cannot persist EFI variables without system partition
+Booting: Label: mmc 0 Device path: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)
+Consoles: EFI console  
+    Reading loader env vars from /efi/freebsd/loader.env
+Setting currdev to disk0p1:
+FreeBSD/arm EFI loader, Revision 3.0
+
+   Command line arguments: l
+   Image base: 0x78d8a000
+   EFI version: 2.110
+   EFI Firmware: Das U-Boot (rev 8230.256)
+   Console: efi,comconsole (0)
+   Load Path: /\EFI\BOOT\BOOTARM.EFI
+   Load Device: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(1,0x01,0,0x800,0x10000)
+   BootCurrent: 0000
+   BootOrder: 0000[*]
+   BootInfo Path: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)
+Ignoring Boot0000: Only one DP found
+Trying ESP: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(1,0x01,0,0x800,0x10000)
+Setting currdev to disk0p1:
+|Trying: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(2,0x01,0,0x10800,0x700010)
+Setting currdev to disk0p2:
+/-\|/-\|/-\|/-\|/-\|/-Loading /boot/defaults/loader.conf
+Loading /boot/defaults/loader.conf
+Loading /boot/device.hints
+\Loading /boot/loader.conf
+Loading /boot/loader.conf.local
+|/c-\  ```                        ` s` `.....---.......--.```   -/ +o   .--`         /y:`      +.  yo`:.            :o      `+-   y/               -/`   -o/  .-                  ::/sy+:.  /                     `--  / `:                          :` `:                          :`  /                          /  .-                        -.   --                      -.    `:`                  `:`      .--             `--.         .---.....----.  ______               ____   _____ _____   |  ____|             |  _ \ / ____|  __ \  | |___ _ __ ___  ___ | |_) | (___ | |  | | |  ___| '__/ _ \/ _ \|  _ < \___ \| |  | | | |   | | |  __/  __/| |_) |____) | |__| | | |   | | |    |    ||     |      |      | |_|   |_|  \___|\___||____/|_____/|_____/ ++++----------------------------------------------------------------------------------|||||||||||||||||||||||||| Welcome to FreeBSD 1. Boot Multi user [Enter]2. Boot Single user3. Escape to loader prompt4. Reboot5. Cons: VideoOptions:|/-\|/-\|/-\6. Kernel: default/kernel (1 of 1)7. Boot OptionsAutoboot in 10 seconds. [Space] to pause Autoboot in 9 seconds. [Space] to pause Autoboot in 8 seconds. [Space] to pause Autoboot in 7 seconds. [Space] to pause Autoboot in 6 seconds. [Space] to pause Autoboot in 5 seconds. [Space] to pause Autoboot in 4 seconds. [Space] to pause Autoboot in 3 seconds. [Space] to pause Autoboot in 2 seconds. [Space] to pause Autoboot in 1 seconds. [Space] to pause Autoboot in 0 seconds. [Space] to pause Loading kernel...
+|//boot/kernel/kernel text=0x1b4 text=0x743c08 -\|/text=0x1a072c -data=0xaff2c data=0x0+0x1f8000 0x4+0xa42e0+0x4+0xd4527\
+Loading configured modules...
+can't find '/boot/entropy'
+|can't find '/etc/hostid'
+Using DTB provided by EFI at 0x78f1e000.
+Kernel entry at 0x72a00200...
+Kernel args: (null)

@@ -1,0 +1,266 @@
+Jan  1 00:17:55 generic su[1202]: freebsd to root on /dev/pts/0
+Jan  1 00:18:11 generic reboot[1204]: rebooted by freebsd
+Jan  1 00:18:16 generic syslogd: exiting on signal 15
+Waiting (max 60 seconds) for system process `vnlru' to stop... done
+Waiting (max 60 seconds) for system process `syncer' to stop... 
+Syncing disks, vnodes remaining... 1 2 1 1 1 0 0 done
+All buffers synced.
+Uptime: 4m57s
+
+U-Boot SPL 2026.01-dirty (Feb 14 2026 - 19:36:23 +0000)
+DRAM: 1024 MiB
+CPU: 1008000000Hz, AXI/AHB/APB: 3/2/2
+Trying to boot from MMC1
+
+
+U-Boot 2026.01-dirty (Feb 14 2026 - 19:36:23 +0000) Allwinner Technology
+
+CPU:   Allwinner A10 (SUN4I)
+Model: Cubietech Cubieboard
+DRAM:  1 GiB
+Core:  75 devices, 24 uclasses, devicetree: separate
+WDT:   Not starting watchdog@1c20c90
+MMC:   mmc@1c0f000: 0
+Loading Environment from FAT... Unable to read "uboot.env" from mmc0:1... 
+Setting up a 1024x768 dvi console (overscan 0x0)
+In:    serial,usbkbd
+Out:   serial,vidconsole
+Err:   serial,vidconsole
+Net:   eth0: ethernet@1c0b000
+
+starting USB...
+USB EHCI 1.00
+USB OHCI 1.0
+USB EHCI 1.00
+USB OHCI 1.0
+Bus usb@1c14000: 1 USB Device(s) found
+Bus usb@1c14400: 1 USB Device(s) found
+Bus usb@1c1c000: 1 USB Device(s) found
+Bus usb@1c1c400: 1 USB Device(s) found
+       scanning usb for storage devices... 0 Storage Device(s) found
+Hit any key to stop autoboot:  2 Hit any key to stop autoboot: 1Hit any key to stop autoboot: 0
+switch to partitions #0, OK
+mmc0 is current device
+Scanning mmc 0:1...
+78Cannot persist EFI variables without system partition
+Booting: Label: mmc 0 Device path: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)
+Consoles: EFI console  
+    Reading loader env vars from /efi/freebsd/loader.env
+Setting currdev to disk0p1:
+FreeBSD/arm EFI loader, Revision 3.0
+
+   Command line arguments: l
+   Image base: 0x78d93000
+   EFI version: 2.110
+   EFI Firmware: Das U-Boot (rev 8230.256)
+   Console: efi,comconsole (0)
+   Load Path: /\EFI\BOOT\BOOTARM.EFI
+   Load Device: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(1,0x01,0,0x800,0x19000)
+   BootCurrent: 0000
+   BootOrder¡00[*]
+   BootInfo Path: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)
+Ignoring Boot0000: Only one DP found
+Trying ESP: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(1,0x01,0,0x800,0x19000)
+Setting currdev to disk0p1:
+|Trying: /VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,0000000000000000)/VenHw(e61d73b9-a384-4acc-aeab-82e828f3628b,7000000000000000)/SD(0)/SD(0)/HD(2,0x01,0,0x19800,0xe52800)
+Setting currdev to disk0p2:
+/-\|/-\|/-\|/-\|/-\|/-Loading /boot/defaults/loader.conf
+Loading /boot/defaults/loader.conf
+Loading /boot/device.hints
+\Loading /boot/loader.conf
+Loading /boot/loader.conf.local
+|/Loading kernel...
+-\|/boot/kernel/kernel text=0x1b4 text=0x7382bc /-\|text=0x1a0d04 data=0xafe28 /data=0x0+0x1f8000 0x4+0xa4180+0x4+0x116e1f-
+Loading configured modules...
+/boot/kernel/umodem.ko text=0x1540 text=0xe90 data=0x238 0x4+0xe50+0x4+0xa3f
+loading required module 'ucom'
+\/boot/kernel/ucom.ko text=0x1a2c text=0x30f4 data=0x4cc+0x838 0x4+0x1490+0x4+0xac9
+|/boot/entropy size=0x1000
+/etc/hostid size=0x25
+
+Hit [Enter] to boot immediately, or any other key for command prompt.
+Booting [/boot/kernel/kernel] in 10 seconds... Booting [/boot/kernel/kernel] in 9 seconds... Booting [/boot/kernel/kernel] in 8 seconds... Booting [/boot/kernel/kernel] in 7 seconds... Booting [/boot/kernel/kernel] in 6 seconds... Booting [/boot/kernel/kernel] in 5 seconds... Booting [/boot/kernel/kernel] in 4 seconds... Booting [/boot/kernel/kernel] in 3 seconds... Booting [/boot/kernel/kernel] in 2 seconds... Booting [/boot/kernel/kernel] in 1 second... Booting [/boot/kernel/kernel]...               
+Using DTB provided by EFI at 0x78f1d000.
+Kernel entry at 0x72a00200...
+Kernel args: (null)
+/WARNING: Cannot find freebsd,dts-version property, cannot check DTB compliance
+---<<BOOT>>---
+Copyright (c) 1992-2023 The FreeBSD Project.
+Copyright (c) 1979, 1980, 1983, 1986, 1988, 1989, 1991, 1992, 1993, 1994
+	The Regents of the University of California. All rights reserved.
+FreeBSD is a registered trademark of The FreeBSD Foundation.
+FreeBSD 14.3-RELEASE releng/14.3-n271432-8c9ce319fef7 GENERIC arm
+FreeBSD clang version 19.1.7 (https://github.com/llvm/llvm-project.git llvmorg-19.1.7-0-gcd708029e0b2)
+WARNING: 32-bit kernels are deprecated and may be removed in FreeBSD 15.0.
+VT: init without driver.
+CPU: ARM Cortex-A8 r3p2 (ECO: 0x00000000)
+CPU Features: 
+  Thumb2, Security, VMSAv7
+Optional instructions: 
+  UMULL, SMULL, SIMD(ext)
+LoUU:2 LoC:3 LoUIS:1 
+Cache level 1:
+ 32KB/64B 4-way data cache WT WB Read-Alloc
+ 32KB/64B 4-way instruction cache Read-Alloc
+Cache level 2:
+ 256KB/64B 8-way unified cache WT WB Read-Alloc Write-Alloc
+real memory  = 1039491072 (991 MB)
+avail memory = 1002004480 (955 MB)
+No PSCI/SMCCC call function found
+random: unblocking device.
+random: entropy device external interface
+kbd0 at kbdmux0
+ofwbus0: <Open Firmware Device Tree>
+ofw_clkbus0: <OFW clocks bus> on ofwbus0
+simplebus0: <Flattened device tree simple bus> on ofwbus0
+regfix0: <Fixed Regulator> on ofwbus0
+regfix1: <Fixed Regulator> on ofwbus0
+regfix2: <Fixed Regulator> on ofwbus0˙ùô•·Õ: <Fixed Regulator> on ofwbus0
+regfix4: <Fixed Regulator> on ofwbus0
+regfix5: <Fixed Regulator> on ofwbus0
+rtc0: <Allwinner RTC> mem 0x1c20d00-0x1c20d1f irq 32 on simplebus0
+rtc0: registered as a time-of-day clock, resolution 1.000000s
+ccu_a10ng0: <Allwinner A10/A20 Clock Control Unit NG> mem 0x1c20000-0x1c203ff on simplebus0
+aintc0: <A10 AINTC Interrupt Controller> mem 0x1c20400-0x1c207ff on simplebus0
+gpio0: <Allwinner GPIO/Pinmux controller> mem 0x1c20800-0x1c20bff irq 24 on simplebus0
+gpiobus0: <OFW GPIO bus> on gpio0
+iichb0: <Allwinner Integrated I2C Bus Controller> mem 0x1c2ac00-0x1c2afff irq 50 on simplebus0
+iicbus0: <OFW I2C bus> on iichb0
+axp2xx_pmu0: <X-Powers AXP209 Power Management Unit> at addr 0x68 irq 63 on iicbus0
+gpiobus1: <OFW GPIO bus> on axp2xx_pmu0
+iichb1: <Allwinner Integrated I2C Bus Controller> mem 0x1c2b000-0x1c2b3ff irq 51 on simplebus0
+iicbus1: <OFW I2C bus> on iichb1
+a10_timer0: <Allwinner timer> mem 0x1c20c00-0x1c20c8f irq 25,26,27,28,29,30 on simplebus0
+Event timer "a10_timer Eventtimer" frequency 24000000 Hz quality 1000
+Timecounter "a10_timer timer0" frequency 24000000 Hz quality 1000
+aw_sid0: <Allwinner Secure ID Controller> mem 0x1c23800-0x1c2380f on simplebus0
+awusbphy0: <Allwinner USB PHY> mem 0x1c13400-0x1c1340f,0x1c14800-0x1c14803,0x1c1c800-0x1c1c803 on simplebus0
+cpulist0: <Open Firmware CPU Group> on ofwbus0
+cpu0: <Open Firmware CPU> on cpulist0
+cpufreq_dt0: <Generic cpufreq driver> on cpu0
+cpufreq_dt0: Found cpu-supply
+cpufreq0: <CPU frequency control> on cpu0
+pmu0: <Performance Monitoring Unit> irq 0 on ofwbus0
+a10dmac0: <Allwinner DMA controller> mem 0x1c02000-0x1c02fff irq 1 on simplebus0
+emac0: <A10/A20 EMAC ethernet controller> mem 0x1c0b000-0x1c0bfff irq 5 on simplebus0
+miibus0: <MII bus> on emac0
+rlphy0: <RTL8201L 10/100 media interface> PHY 1 on miibus0
+rlphy0:  10baseT, 10baseT-FDX, 100baseTX, 100baseTX-FDX, auto
+emac0: Ethernet address: 02:16:b8:ef:42:0b
+aw_mmc0: <Allwinner Integrated MMC/SD controller> mem 0x1c0f000-0x1c0ffff irq 9 on simplebus0
+musbotg0: <Allwinner USB DRD> mem 0x1c13000-0x1c133ff irq 13 on simplebus0
+musbotg0: setting phy mode 3
+usbus0: Dynamic FIFO sizing detected, assuming 16Kbytes of FIFO RAM
+usbus0 on musbotg0
+ehci0: <Generic EHCI Controller> mem 0x1c14000-0x1c140ff irq 14 on simplebus0
+usbus1: EHCI version 1.0
+usbus1 on ehci0
+ohci0: <Generic OHCI Controller> mem 0x1c14400-0x1c144ff irq 15 on simplebus0
+usbus2 on ohci0
+ahci0: <Allwinner Integrated AHCI controller> mem 0x1c18000-0x1c18fff irq 19 on simplebus0
+ahci0: AHCI v1.10 with 1 3Gbps ports, Port Multiplier not supported
+ahci0: quirks=0x2<NOPMP>
+ehci1: <Generic EHCI Controller> mem 0x1c1c000-0x1c1c0ff irq 20 on simplebus0
+usbus3: EHCI version 1.0
+usbus3 on ehci1
+ohci1: <Generic OHCI Controller> mem 0x1c1c400-0x1c1c4ff irq 21 on simplebus0
+usbus4 on ohci1
+gpioc0: <GPIO controller> on gpio0
+aw_wdog0: <Allwinner A10 Watchdog> mem 0x1c20c90-0x1c20c9f irq 31 on simplebus0
+aw_ir0: <Allwinner CIR controller> mem 0x1c21800-0x1c2183f irq 34 on simplebus0
+pcm0: <Allwinner Audio Codec> mem 0x1c22c00-0x1c22c3f irq 38 on simplebus0
+pcm0: cannot find codec clock
+device_attach: pcm0 attach returned 6
+aw_ts0: <Allwinner Touch Screen controller> mem 0x1c25000-0x1c250ff irq 39 on simplebus0
+uart0: <16750 or compatible> mem 0x1c28000-0x1c283ff irq 40 on simplebus0ns8250: UART FCR is broken
+uart0: console (115384,n,8,1)
+gpioc1: <GPIO controller> on axp2xx_pmu0
+iic0: <I2C generic I/O> on iicbus0
+iic1: <I2C generic I/O> on iicbus1
+gpioled0: <GPIO LEDs> on ofwbus0
+Timecounters tick every 1.000 msec
+usbus0: 480Mbps High Speed USB v2.0
+usbus1: 480Mbps High Speed USB v2.0
+usbus2: 12Mbps Full Speed USB v1.0
+usbus3: 480Mbps High Speed USB v2.0
+usbus4: 12Mbps Full Speed USB v1.0
+ugen1.1: <Generic EHCI root HUB> at usbus1
+uhub0 on usbus1
+uhub0: <Generic EHCI root HUB, class 9/0, rev 2.00/1.00, addr 1> on usbus1
+ugen2.1: <Generic OHCI root HUB> at usbus2
+uhub1 on usbus2
+uhub1: <Generic OHCI root HUB, class 9/0, rev 1.00/1.00, addr 1> on usbus2
+ugen3.1: <Generic EHCI root HUB> at usbus3
+uhub2 on usbus3
+uhub2: <Generic EHCI root HUB, class 9/0, rev 2.00/1.00, addr 1> on usbus3
+ugen4.1: <Generic OHCI root HUB> at usbus4
+uhub3 on usbus4
+uhub3: <Generic OHCI root HUB, class 9/0, rev 1.00/1.00, addr 1> on usbus4
+ugen0.1: <Mentor Graphics OTG Root HUB> at usbus0
+uhub4 on usbus0
+uhub4: <Mentor Graphics OTG Root HUB, class 9/0, rev 2.00/1.00, addr 1> on usbus0
+WARNING: 32-bit kernels are deprecated and may be removed in FreeBSD 15.0.
+Trying to mount root from ufs:/dev/ufs/rootfs [rw]...
+mmc0: <MMC/SD bus> on aw_mmc0
+mmcsd0: 8GB <SDHC SD8GB 3.0 SN 7C8E5AD6 MFG 09/2012 by 39 PH> at mmc0 50.0MHz/4bit/4096-block
+mmc0: Failed to set VCCQ for card at relative address 7
+uhub1: 1 port with 1 removable, self powered
+uhub3: 1 port with 1 removable, self powered
+uhub4: 1 port with 1 removable, self powered
+uhub0: 1 port with 1 removable, self powered
+uhub2: 1 port with 1 removable, self powered
+Setting hostuuid: ed520893-aa0e-4a27-b97d-06696d67757e.
+Setting hostid: 0x4f05c5e9.
+Starting file system checks:
+/dev/ufs/rootfs: FILE SYSTEM CLEAN; SKIPPING CHECKS
+/dev/ufs/rootfs: clean, 1341864 free (288 frags, 167697 blocks, 0.0% fragmentation)
+Mounting local filesystems:.
+Setting up harvesting: [CALLOUT],[UMA],[FS_ATIME],SWI,INTERRUPT,NET_NG,[NET_ETHER],NET_TUN,MOUSE,KEYBOARD,ATTACH,CACHED
+Feeding entropy: .
+Setting hostname: generic.
+ELF ldconfig path: /lib /usr/lib /usr/lib/compat
+emac0: link state changed to UP
+lo0: link state changed to UP
+Starting Network: lo0 emac0.
+lo0: flags=1008049<UP,LOOPBACK,RUNNING,MULTICAST,LOWER_UP> metric 0 mtu 16384
+	options=680003<RXCSUM,TXCSUM,LINKSTATE,RXCSUM_IPV6,TXCSUM_IPV6>
+	inet 127.0.0.1 netmask 0xff000000
+	inet6 ::1 prefixlen 128
+	inet6 fe80::1%lo0 prefixlen 64 scopeid 0x2
+	groups: lo
+	nd6 options=23<PERFORMNUD,ACCEPT_RTADV,AUTO_LINKLOCAL>
+emac0: flags=1008843<UP,BROADCAST,RUNNING,SIMPLEX,MULTICAST,LOWER_UP> metric 0 mtu 1500
+	options=80008<VLAN_MTU,LINKSTATE>
+	ether 02:16:b8:ef:42:0b
+	inet6 fe80::16:b8ff:feef:420b%emac0 prefixlen 64 scopeid 0x1
+	inet6 2804:29b8:5090:5879:16:b8ff:feef:420b prefixlen 64 autoconf pltime 172800 vltime 172800
+	media: Ethernet autoselect (100baseTX <full-duplex>)
+	status: active
+	nd6 options=23<PERFORMNUD,ACCEPT_RTADV,AUTO_LINKLOCAL>
+Starting devd.
+Starting dhclient.
+DHCPREQUEST on emac0 to 255.255.255.255 port 67
+DHCPACK from 192.168.0.1
+bound to 192.168.0.7 -- renewal in 3600 seconds.
+add host 127.0.0.1: gateway lo0 fib 0: route already in table
+add host ::1: gateway lo0 fib 0: route already in table
+add net fe80::: gateway ::1
+add net ff02::: gateway ::1
+add net ::ffff:0.0.0.0: gateway ::1
+add net ::0.0.0.0: gateway ::1
+Clearing /tmp (X related).
+Creating and/or trimming log files.
+Updating /var/run/os-release done.
+Updating motd:.
+Starting syslogd.
+Mounting late filesystems:.
+Starting cron.
+Performing sanity check on sshd configuration.
+Starting sshd.
+Starting background file system checks in 60 seconds.
+
+Fri Jan  1 00:19:29 UTC 2010
+
+FreeBSD/arm (generic) (ttyu0)
+
+login: ˇ˛
