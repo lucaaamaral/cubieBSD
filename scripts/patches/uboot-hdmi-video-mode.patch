@@ -1,0 +1,10 @@
+--- a/include/configs/sunxi-common.h
++++ b/include/configs/sunxi-common.h
+@@ -292,6 +292,7 @@
+ 	DFU_ALT_INFO_RAM \
+ 	"fdtfile=" FDTFILE "\0" \
+ 	"console=ttyS0,115200\0" \
++	"video-mode=sunxi:1024x768-24@60,monitor=dvi,hpd=0,edid=0\0" \
+ 	"uuid_gpt_esp=" UUID_GPT_ESP "\0" \
+ 	"uuid_gpt_system=" UUID_GPT_SYSTEM "\0" \
+ 	"partitions=" PARTS_DEFAULT "\0" \

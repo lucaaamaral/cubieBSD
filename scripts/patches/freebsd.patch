@@ -1,0 +1,32 @@
+--- a/sys/dev/vt/hw/simplefb/simplefb.c
++++ b/sys/dev/vt/hw/simplefb/simplefb.c
+@@ -131,7 +131,8 @@
+ 		return (false);
+
+ 	for (node = OF_child(chosen); node != 0; node = OF_peer(node)) {
+-		if (ofw_bus_node_is_compatible(node, "simple-framebuffer"))
++		if (ofw_bus_node_is_compatible(node, "simple-framebuffer") &&
++		    ofw_bus_node_status_okay(node))
+ 			break;
+ 	}
+ 	if (node == 0)
+@@ -164,6 +165,7 @@
+ 	char format[16];
+ 	pcell_t height, width, stride;
+ 	struct fb_info *sc;
++	bus_addr_t fb_addr;
+ 	phandle_t node;
+ 	bus_size_t size;
+ 	int error;
+@@ -205,8 +207,9 @@
+ 	if (error != 0)
+ 		return (CN_DEAD);
+
+-	ofw_reg_to_paddr(node, 0, &sc->fb_pbase, &size, NULL);
+-	sc->fb_vbase = (intptr_t)pmap_mapdev_attr(sc->fb_pbase,
++	ofw_reg_to_paddr(node, 0, &fb_addr, &size, NULL);
++	sc->fb_pbase = (vm_paddr_t)fb_addr;
++	sc->fb_vbase = (intptr_t)pmap_mapdev_attr(fb_addr,
+ 	    size, VM_MEMATTR_WRITE_COMBINING);
+ 	sc->fb_size = size;
+

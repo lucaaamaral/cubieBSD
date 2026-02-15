@@ -1,0 +1,29 @@
+FROM ubuntu:24.04
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    clang \
+    lld \
+    bmake \
+    make \
+    gcc \
+    g++ \
+    python3 \
+    flex \
+    bison \
+    libssl-dev \
+    xz-utils \
+    bzip2 \
+    patch \
+    curl \
+    ca-certificates \
+    coreutils \
+    findutils \
+    hostname \
+    time \
+    libncurses-dev \
+    libmagic-dev \
+    libarchive-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf clang /usr/bin/clang-cpp
+
+WORKDIR /build

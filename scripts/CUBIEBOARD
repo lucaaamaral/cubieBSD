@@ -1,0 +1,13 @@
+#
+# CUBIEBOARD -- custom FreeBSD kernel config for Cubieboard (Allwinner A10)
+#
+# Based on GENERIC with the addition of vt_simplefb for HDMI output.
+# U-Boot initializes HDMI and passes a simple-framebuffer device tree
+# node; this driver maps that framebuffer so the kernel can use it.
+#
+
+include GENERIC
+ident  CUBIEBOARD
+
+# simple-framebuffer driver for HDMI via U-Boot
+device vt_simplefb
