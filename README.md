@@ -99,14 +99,23 @@ See [roadmap/README.md](roadmap/README.md) for the full phase-by-phase plan.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 1 | [Boot Chain](roadmap/phase1-boot-chain.md) | Planned |
-| 2 | [Cross-Compilation](roadmap/phase2-cross-compilation.md) | Planned |
-| 3 | [Device Tree](roadmap/phase3-device-tree.md) | Planned |
-| 4 | [Kernel](roadmap/phase4-kernel.md) | Planned |
-| 5 | [Root Filesystem](roadmap/phase5-rootfs.md) | Planned |
-| 6 | [SD Card Image](roadmap/phase6-sd-card-image.md) | Planned |
-| 7 | [Device Bringup](roadmap/phase7-device-bringup.md) | Planned |
+| 1 | [Boot Chain](roadmap/phase1-boot-chain.md) | Done |
+| 2 | [Cross-Compilation](roadmap/phase2-cross-compilation.md) | Done |
+| 3 | [Device Tree](roadmap/phase3-device-tree.md) | Done |
+| 4 | [Kernel](roadmap/phase4-kernel.md) | Done |
+| 5 | [Root Filesystem](roadmap/phase5-rootfs.md) | Done |
+| 6 | [SD Card Image](roadmap/phase6-sd-card-image.md) | Done |
+| 7 | [Device Bringup](roadmap/phase7-device-bringup.md) | In progress |
 | 8 | [NAND (Research)](roadmap/phase8-nand.md) | Planned |
+
+### Known Issues
+
+- **HDMI output (work in progress)**: U-Boot initializes HDMI at 1024x768 and
+  the FreeBSD loader displays on screen via EFI GOP, but the kernel's
+  `vt_simplefb` driver crashes during early boot when mapping the framebuffer.
+  The `pmap_mapdev_attr()` call fails for DRAM-backed framebuffers before the VM
+  system is fully initialized. A workaround using `pmap_preboot_reserve_pages()`
+  is being tested. Serial console works reliably throughout.
 
 ## Decisions
 
