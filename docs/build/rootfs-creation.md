@@ -95,20 +95,22 @@ If the `ttyu0` line has `off` instead of `on`, change it to `on`.
 
 ## /boot/loader.conf
 
-The bootloader configuration file tells the FreeBSD loader which device tree and console to use:
+The bootloader configuration file tells the FreeBSD loader which console(s) to use.
+When booting via U-Boot EFI, prefer the EFI-provided DTB so U-Boot can inject a
+`simple-framebuffer` node for HDMI handoff to the kernel.
 
 ```sh
 cat > $DESTDIR/boot/loader.conf << 'EOF'
-fdt_file="/boot/dtb/sun4i-a10-cubieboard.dtb"
-console="comconsole"
+boot_multicons="YES"
+console="comconsole,vidconsole"
 comconsole_speed="115200"
 EOF
 ```
 
 Explanation:
 
-- **`fdt_file`**: Specifies the Device Tree Blob to load. This file is installed by `installkernel` to `/boot/dtb/sun4i-a10-cubieboard.dtb`. The DTB describes the Cubieboard's hardware to the kernel.
-- **`console="comconsole"`**: Directs console output to the serial port (COM console) instead of a video display. This is necessary because HDMI output is not fully functional on the A10.
+- **`boot_multicons="YES"`**: Keep both serial and video consoles active (important for debugging).
+- **`console="comconsole,vidconsole"`**: Console output to UART *and* the framebuffer console (HDMI).
 - **`comconsole_speed="115200"`**: Sets the serial console baud rate to 115200, matching the `chosen/stdout-path` setting in the Device Tree.
 
 ## User Accounts

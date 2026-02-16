@@ -208,7 +208,12 @@ After building and installing the kernel, the compiled Device Tree Blob is place
 /boot/dtb/sun4i-a10-cubieboard.dtb
 ```
 
-The bootloader (`loader.efi`) loads this file and passes it to the kernel. The loader configuration in `/boot/loader.conf` specifies which DTB to use:
+The bootloader (`loader.efi`) can load a DTB from disk, but when booting via
+U-Boot EFI it will typically use the EFI-provided DTB. This matters for HDMI:
+U-Boot can inject a `simple-framebuffer` node into the DTB it hands to EFI, and
+the kernel can consume that via `vt_simplefb`.
+
+If you *do* want to force the on-disk DTB, set:
 
 ```
 fdt_file="/boot/dtb/sun4i-a10-cubieboard.dtb"

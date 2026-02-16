@@ -19,7 +19,7 @@ decision behind using the EFI boot path rather than the legacy ubldr
 | Location       | `EFI/BOOT/BOOTARM.EFI` on FAT partition        |
 | Reads config   | `/boot/loader.conf` on UFS root partition      |
 | Loads kernel   | `/boot/kernel/kernel` from UFS root            |
-| Loads DTB      | `/boot/dtb/sun4i-a10-cubieboard.dtb` from UFS  |
+| Loads DTB      | EFI-provided DTB (default); optional `fdt_file` |
 | Passes to      | FreeBSD kernel with DTB blob pointer           |
 
 ## How loader.efi Works
@@ -48,8 +48,8 @@ card) and reads `/boot/loader.conf` for boot configuration:
 
 ```
 # /boot/loader.conf
-fdt_file="/boot/dtb/sun4i-a10-cubieboard.dtb"
-console="comconsole"
+boot_multicons="YES"
+console="comconsole,vidconsole"
 comconsole_speed="115200"
 vfs.root.mountfrom="ufs:/dev/mmcsd0s2a"
 ```
@@ -59,8 +59,8 @@ vfs.root.mountfrom="ufs:/dev/mmcsd0s2a"
 Based on the configuration, loader.efi loads:
 
 - **Kernel**: `/boot/kernel/kernel` -- the FreeBSD kernel binary
-- **DTB**: `/boot/dtb/sun4i-a10-cubieboard.dtb` -- device tree blob
-  describing the Cubieboard hardware
+- **DTB**: Usually the **EFI-provided** device tree blob from U-Boot. You can
+  optionally load a DTB from disk via `fdt_file`.
 - **Modules**: Any kernel modules specified in `loader.conf`
 
 ### 4. Boots the Kernel
@@ -73,8 +73,8 @@ uses it to discover the hardware layout.
 
 | Variable                | Example Value                        | Purpose                              |
 |-------------------------|--------------------------------------|--------------------------------------|
-| `fdt_file`              | `/boot/dtb/sun4i-a10-cubieboard.dtb` | Device tree blob to load             |
-| `console`               | `comconsole`                         | Console device                       |
+| `boot_multicons`        | `YES`                                | Keep multiple consoles active         |
+| `console`               | `comconsole,vidconsole`              | Console device(s)                    |
 | `comconsole_speed`      | `115200`                             | Serial console baud rate             |
 | `vfs.root.mountfrom`    | `ufs:/dev/mmcsd0s2a`                 | Root filesystem device               |
 | `autoboot_delay`        | `3`                                  | Seconds to wait before autoboot      |
