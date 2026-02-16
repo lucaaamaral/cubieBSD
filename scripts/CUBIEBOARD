@@ -11,3 +11,9 @@ ident  CUBIEBOARD
 
 # simple-framebuffer driver for HDMI via U-Boot
 device vt_simplefb
+
+# Early UART output (helps debug hangs before cninit/console attach).
+# Maps SoC device space at a fixed VA for the early_putc implementation.
+options SOCDEV_PA=0x01C00000
+options SOCDEV_VA=0x10000000
+options EARLY_PRINTF

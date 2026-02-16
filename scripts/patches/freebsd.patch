@@ -1,8 +1,8 @@
 --- a/sys/dev/vt/hw/simplefb/simplefb.c
 +++ b/sys/dev/vt/hw/simplefb/simplefb.c
-@@ -131,7 +131,8 @@
+@@ -130,7 +130,8 @@
  		return (false);
-
+ 
  	for (node = OF_child(chosen); node != 0; node = OF_peer(node)) {
 -		if (ofw_bus_node_is_compatible(node, "simple-framebuffer"))
 +		if (ofw_bus_node_is_compatible(node, "simple-framebuffer") &&
@@ -10,7 +10,26 @@
  			break;
  	}
  	if (node == 0)
-@@ -164,6 +165,7 @@
+@@ -146,12 +147,18 @@
+ vt_simplefb_probe(struct vt_device *vd)
+ {
+ 	int disabled;
++	int simplefb_disable;
+ 
+ 	disabled = 0;
+ 	TUNABLE_INT_FETCH("hw.syscons.disable", &disabled);
+ 	if (disabled != 0)
+ 		return (CN_DEAD);
+ 
++	simplefb_disable = 0;
++	TUNABLE_INT_FETCH("hw.vt.simplefb.disable", &simplefb_disable);
++	if (simplefb_disable != 0)
++		return (CN_DEAD);
++
+ 	if (!vt_simplefb_node(NULL))
+ 		return (CN_DEAD);
+ 
+@@ -164,6 +171,7 @@
  	char format[16];
  	pcell_t height, width, stride;
  	struct fb_info *sc;
@@ -18,15 +37,348 @@
  	phandle_t node;
  	bus_size_t size;
  	int error;
-@@ -205,8 +207,9 @@
+@@ -205,9 +213,32 @@
  	if (error != 0)
  		return (CN_DEAD);
-
+ 
 -	ofw_reg_to_paddr(node, 0, &sc->fb_pbase, &size, NULL);
 -	sc->fb_vbase = (intptr_t)pmap_mapdev_attr(sc->fb_pbase,
-+	ofw_reg_to_paddr(node, 0, &fb_addr, &size, NULL);
++	if (ofw_reg_to_paddr(node, 0, &fb_addr, &size, NULL) != 0 ||
++	    size == 0)
++		return (CN_DEAD);
 +	sc->fb_pbase = (vm_paddr_t)fb_addr;
++#ifdef __arm__
++	vm_offset_t va;
++	vm_offset_t offset;
++	bus_size_t map_size;
++	vm_paddr_t pa;
++
++	/*
++	 * The framebuffer lives in real DRAM, not I/O space. Avoid pmap_mapdev(),
++	 * which maps using device memory attributes and relies on kva_alloc().
++	 * Use the preboot mapper to create an uncached normal-memory mapping.
++	 */
++	offset = fb_addr & PAGE_MASK;
++	pa = trunc_page((vm_paddr_t)fb_addr);
++	map_size = round_page(size + offset);
++	va = pmap_preboot_reserve_pages(map_size / PAGE_SIZE);
++	pmap_preboot_map_attr(pa, va, map_size, VM_PROT_READ | VM_PROT_WRITE,
++	    VM_MEMATTR_NOCACHE);
++	sc->fb_vbase = (intptr_t)(va + offset);
++#else
 +	sc->fb_vbase = (intptr_t)pmap_mapdev_attr(fb_addr,
  	    size, VM_MEMATTR_WRITE_COMBINING);
++#endif
  	sc->fb_size = size;
+ 
+ 	vt_fb_init(vd);
+@@ -222,7 +253,9 @@
+ 
+ 	sc = softc;
+ 	vt_fb_fini(vd, softc);
++#ifndef __arm__
+ 	pmap_unmapdev((void *)sc->fb_vbase, sc->fb_size);
++#endif
+ }
+ 
+ static int
+
+--- a/sys/arm/arm/machdep.c
++++ b/sys/arm/arm/machdep.c
+@@ -425,6 +425,9 @@
+ 	/* get last allocated physical address */
+ 	arm_physmem_kernaddr = abp->abp_physaddr;
+ 	lastaddr = parse_boot_param(abp) - KERNVIRTADDR + arm_physmem_kernaddr;
++#ifdef EARLY_PRINTF
++	cnputs("\n[EARLY] initarm entered\n");
++#endif
+ 
+ 	set_cpufuncs();
+ 	cpuinfo_init();
+@@ -442,12 +445,18 @@
+ 	if (dtbp == (vm_offset_t)NULL)
+ 		dtbp = (vm_offset_t)&fdt_static_dtb;
+ #endif
++#ifdef EARLY_PRINTF
++	cnputs("[EARLY] dtb located\n");
++#endif
+ 
+ 	if (OF_install(OFW_FDT, 0) == FALSE)
+ 		panic("Cannot install FDT");
+ 
+ 	if (OF_init((void *)dtbp) != 0)
+ 		panic("OF_init failed with the found device tree");
++#ifdef EARLY_PRINTF
++	cnputs("[EARLY] OF_init ok\n");
++#endif
+ 
+ #if defined(LINUX_BOOT_ABI)
+ 	arm_parse_fdt_bootargs();
+@@ -553,7 +562,13 @@
+ 	 */
+ 	OF_interpret("perform-fixup", 0);
+ 	platform_gpio_init();
++#ifdef EARLY_PRINTF
++	cnputs("[EARLY] calling cninit\n");
++#endif
+ 	cninit();
++#ifdef EARLY_PRINTF
++	cnputs("[EARLY] cninit returned\n");
++#endif
+ 
+ 	/*
+ 	 * If we made a mapping for EARLY_PRINTF after pmap_bootstrap_prepare(),
+
+--- a/sys/arm/allwinner/aw_machdep.c
++++ b/sys/arm/allwinner/aw_machdep.c
+@@ -38,7 +38,39 @@
+ #include <sys/systm.h>
+ #include <sys/bus.h>
+ #include <sys/devmap.h>
++
++#ifdef EARLY_PRINTF
++#if defined(SOCDEV_PA) && defined(SOCDEV_VA) && (SOCDEV_PA == 0x01C00000)
++/*
++ * Early UART0 output for 32-bit Allwinner (A10/A20 family).
++ *
++ * UART0 is at 0x01c28000, which is 16550-compatible.
++ * The locore EARLY_PRINTF mapping provides a 1MB device mapping for SOCDEV_PA
++ * at SOCDEV_VA, so UART0 is accessible at SOCDEV_VA + 0x28000.
++ */
++#define	AW_UART0_BASE		(SOCDEV_VA + 0x28000)
++#define	AW_UART_THR		0x00
++#define	AW_UART_LSR		0x14
++#define	AW_UART_LSR_THRE	0x20
++
++static void
++aw_uart0_early_putc(int c)
++{
++	volatile uint8_t *base;
++	u_int i;
+ 
++	base = (volatile uint8_t *)(uintptr_t)AW_UART0_BASE;
++	for (i = 0; i < 1000000; i++) {
++		if ((base[AW_UART_LSR] & AW_UART_LSR_THRE) != 0)
++			break;
++	}
++	base[AW_UART_THR] = (uint8_t)c;
++}
++
++early_putc_t *early_putc = aw_uart0_early_putc;
++#endif
++#endif /* EARLY_PRINTF */
++
+ #include <vm/vm.h>
+ #include <vm/pmap.h>
+ 
+
+--- a/sys/arm/arm/locore-v6.S
++++ b/sys/arm/arm/locore-v6.S
+@@ -53,12 +53,51 @@
+ /* A small statically-allocated stack used only during initarm() and AP startup. */
+ #define	INIT_ARM_STACK_SIZE	2048
+ 
+-	.text
+-	.align	2
++		.text
++		.align	2
+ 
+-	.globl kernbase
+-	.set kernbase,KERNVIRTADDR
++		.globl kernbase
++		.set kernbase,KERNVIRTADDR
+ 
++/*
++ * Very-early UART trace for debugging hangs before initarm().
++ *
++ * This writes directly to UART0 (PA 0x01c28000) while MMU is off, and can also
++ * write via SOCDEV_VA mapping after MMU is enabled (when SOCDEV_* options are
++ * present). Guarded by EARLY_PRINTF so it stays opt-in.
++ */
++#if defined(EARLY_PRINTF)
++#define	CUBIEBSD_UART0_PA	0x01c28000
++#define	CUBIEBSD_UART_THR	0x00
++#define	CUBIEBSD_UART_LSR	0x14
++#define	CUBIEBSD_UART_LSR_THRE	0x20
++
++.macro	CUBIEBSD_PUTC base, ch
++	ldr	r1, =\base
++	mov	r3, #0xff
++1:
++	ldrb	r2, [r1, #CUBIEBSD_UART_LSR]
++	tst	r2, #CUBIEBSD_UART_LSR_THRE
++	bne	2f
++	subs	r3, r3, #1
++	bne	1b
++2:
++	mov	r2, #\ch
++	strb	r2, [r1, #CUBIEBSD_UART_THR]
++.endm
++
++.macro	CUBIEBSD_TRACE_PA ch
++	CUBIEBSD_PUTC CUBIEBSD_UART0_PA, \ch
++.endm
++
++#if defined(SOCDEV_VA)
++#define	CUBIEBSD_UART0_VA	(SOCDEV_VA + 0x28000)
++.macro	CUBIEBSD_TRACE_VA ch
++	CUBIEBSD_PUTC CUBIEBSD_UART0_VA, \ch
++.endm
++#endif
++#endif /* EARLY_PRINTF */
++
+ #if __ARM_ARCH >= 7
+ #define	HANDLE_HYP							\
+ 	/* Leave HYP mode */						;\
+@@ -104,17 +143,22 @@
+  */
+ 	.globl	btext
+ btext:
+-ASENTRY_NP(_start)
+-	STOP_UNWINDING		/* Can't unwind into the bootloader! */
++	ASENTRY_NP(_start)
++		STOP_UNWINDING		/* Can't unwind into the bootloader! */
+ 
+-	/* Make sure interrupts are disabled. */
+-	cpsid	ifa
++		/* Make sure interrupts are disabled. */
++		cpsid	ifa
+ 
+-	mov	r8, r0		/* 0 or boot mode from boot2 */
+-	mov	r9, r1		/* Save Machine type */
+-	mov	r10, r2		/* Save meta data */
+-	mov	r11, r3		/* Future expansion */
++#if defined(EARLY_PRINTF)
++		/* cubieBSD trace: locore entry */
++		CUBIEBSD_TRACE_PA 48	/* '0' */
++#endif
+ 
++		mov	r8, r0		/* 0 or boot mode from boot2 */
++		mov	r9, r1		/* Save Machine type */
++		mov	r10, r2		/* Save meta data */
++		mov	r11, r3		/* Future expansion */
++
+ 	# If HYP-MODE is active, install an exception vector stub
+ 	HANDLE_HYP
+ 
+@@ -148,13 +192,18 @@
+ 	DSB
+ 	ISB
+ 	bl	dcache_inv_poc_all
+-	mcr	CP15_ICIALLU
+-	DSB
+-	ISB
++		mcr	CP15_ICIALLU
++		DSB
++		ISB
+ 
+-	/*
+-	 * Build page table from scratch.
+-	 */
++#if defined(EARLY_PRINTF)
++		/* cubieBSD trace: caches off, about to build pagetables */
++		CUBIEBSD_TRACE_PA 49	/* '1' */
++#endif
++
++		/*
++		 * Build page table from scratch.
++		 */
+ 
+ 	/* 
+ 	 * Figure out the physical address we're loaded at by assuming this
+@@ -175,37 +224,57 @@
+ 	 * parameters passed in from the bootloader, which might be at any
+ 	 * physical address, different for every platform.
+ 	 */
+-	mov	r1, #0
+-	mov	r2, #0
+-	mov	r3, #4096
+-	bl	build_pagetables
++		mov	r1, #0
++		mov	r2, #0
++		mov	r3, #4096
++		bl	build_pagetables
+ 
++#if defined(EARLY_PRINTF)
++		/* cubieBSD trace: VA=PA mapping built */
++		CUBIEBSD_TRACE_PA 50	/* '2' */
++#endif
++
+ 	/* 
+ 	 * Next we map the kernel starting at the physical load address, mapped
+ 	 * to the VA the kernel is linked for.  The default size we map is 64MiB
+ 	 * but it can be overridden with a kernel option.
+ 	 */
+-	mov	r1, r5
+-	ldr	r2, =(KERNVIRTADDR)
+-	ldr	r3, =(LOCORE_MAP_MB)
+-	bl	build_pagetables
++		mov	r1, r5
++		ldr	r2, =(KERNVIRTADDR)
++		ldr	r3, =(LOCORE_MAP_MB)
++		bl	build_pagetables
+ 
+-	/* Create a device mapping for early_printf if specified. */
+-#if defined(SOCDEV_PA) && defined(SOCDEV_VA)
+-	ldr	r1, =SOCDEV_PA
+-	ldr	r2, =SOCDEV_VA
+-	mov	r3, #1
+-	bl	build_device_pagetables
++#if defined(EARLY_PRINTF)
++		/* cubieBSD trace: kernel VA mapping built */
++		CUBIEBSD_TRACE_PA 51	/* '3' */
+ #endif
+-	bl	init_mmu
+ 
+-	/* Transition the PC from physical to virtual addressing. */
+-	ldr	pc, =1f
+-1:
++		/* Create a device mapping for early_printf if specified. */
++	#if defined(SOCDEV_PA) && defined(SOCDEV_VA)
++		ldr	r1, =SOCDEV_PA
++	ldr	r2, =SOCDEV_VA
++	mov	r3, #1
++		bl	build_device_pagetables
++	#endif
+ 
+-	/* Setup stack, clear BSS */
+-	ldr	r1, =.Lstart
+-	ldmia	r1, {r1, r2, sp}	/* Set initial stack and */
++#if defined(EARLY_PRINTF)
++		/* cubieBSD trace: about to enable MMU */
++		CUBIEBSD_TRACE_PA 52	/* '4' */
++#endif
++		bl	init_mmu
++
++		/* Transition the PC from physical to virtual addressing. */
++		ldr	pc, =1f
++	1:
++
++#if defined(EARLY_PRINTF) && defined(SOCDEV_VA)
++		/* cubieBSD trace: running with MMU on (uses SOCDEV_VA mapping) */
++		CUBIEBSD_TRACE_VA 53	/* '5' */
++#endif
++
++		/* Setup stack, clear BSS */
++		ldr	r1, =.Lstart
++		ldmia	r1, {r1, r2, sp}	/* Set initial stack and */
+ 	add	sp, sp,	#INIT_ARM_STACK_SIZE
+ 	sub	r2, r2, r1		/* get zero init data */
+ 	mov	r3, #0
+@@ -227,8 +296,13 @@
+ 	adr	r4, Lpagetable		/* load the pagetable address */
+ 	ldr	r5, [r4, #4]
+ 	str	r5, [r0, #24]		/* store the pagetable address */
+-	mov	fp, #0			/* trace back starts here */
+-	bl	_C_LABEL(initarm)	/* Off we go */
++		mov	fp, #0			/* trace back starts here */
++
++#if defined(EARLY_PRINTF) && defined(SOCDEV_VA)
++		/* cubieBSD trace: calling initarm */
++		CUBIEBSD_TRACE_VA 54	/* '6' */
++#endif
++		bl	_C_LABEL(initarm)	/* Off we go */
+ 
+ 	/* init arm will return the new stack pointer. */
+ 	mov	sp, r0
 
