@@ -162,6 +162,7 @@ else
             make Cubieboard_defconfig && \
             ./scripts/config --enable CONFIG_EFI_LOADER && \
             ./scripts/config --enable CONFIG_EFI_GRUB_ARM32_WORKAROUND && \
+            ./scripts/config --enable CONFIG_VIDEO_DT_SIMPLEFB && \
             ./scripts/config --disable CONFIG_AHCI && \
             ./scripts/config --disable CONFIG_SCSI
         '

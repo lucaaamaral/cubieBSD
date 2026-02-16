@@ -101,6 +101,24 @@ check_prereqs() {
     fi
 }
 
+sha256_file() {
+    # Portable SHA-256 helper (macOS: shasum, Linux: sha256sum).
+    # Usage: sha256_file path
+    if command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | awk '{print $1}'
+        return 0
+    fi
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | awk '{print $1}'
+        return 0
+    fi
+    if command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$1" | awk '{print $NF}'
+        return 0
+    fi
+    error "No SHA-256 tool found (need shasum, sha256sum, or openssl)"
+}
+
 # --- Main ---------------------------------------------------------------------
 
 info "cubieBSD system builder"
@@ -132,6 +150,24 @@ else
 fi
 
 # Extract if needed (check for a known file)
+PATCH_DIR="$SCRIPT_DIR/patches"
+FREEBSD_PATCH="$PATCH_DIR/freebsd.patch"
+PATCH_STAMP="$FREEBSD_SRC/.cubiebsd-freebsd.patch.sha256"
+
+if [ "$REBUILD" -eq 1 ] && [ -d "$FREEBSD_SRC/usr/src" ]; then
+    info "Re-extracting FreeBSD source (clean tree)..."
+    rm -rf "$FREEBSD_SRC/usr/src"
+fi
+
+if [ "$REBUILD" -eq 0 ] && [ -f "$FREEBSD_PATCH" ] && [ -f "$PATCH_STAMP" ]; then
+    CUR_HASH="$(sha256_file "$FREEBSD_PATCH")"
+    OLD_HASH="$(cat "$PATCH_STAMP" 2>/dev/null || true)"
+    if [ -n "$OLD_HASH" ] && [ "$CUR_HASH" != "$OLD_HASH" ] && [ -d "$FREEBSD_SRC/usr/src" ]; then
+        info "FreeBSD patch changed; re-extracting FreeBSD source (clean tree)..."
+        rm -rf "$FREEBSD_SRC/usr/src"
+    fi
+fi
+
 if [ ! -f "$FREEBSD_SRC/usr/src/sys/arm/conf/GENERIC" ]; then
     info "Extracting FreeBSD source..."
     tar xf "$DL_DIR/src.txz" -C "$FREEBSD_SRC"
@@ -139,14 +175,13 @@ fi
 
 # --- Step 3: Apply patches and copy kernel config ----------------------------
 
-# Apply patches (idempotent — patch -N skips already-applied patches)
-PATCH_DIR="$SCRIPT_DIR/patches"
-if [ -d "$PATCH_DIR" ]; then
-    for p in "$PATCH_DIR"/freebsd*.patch; do
-        [ -f "$p" ] || continue
-        info "Applying patch: $(basename "$p")"
-        patch -N -d "$FREEBSD_SRC/usr/src" -p1 < "$p" || true
-    done
+# Apply FreeBSD source patches (single patch file, as required)
+if [ -f "$FREEBSD_PATCH" ]; then
+    info "Applying patch: $(basename "$FREEBSD_PATCH")"
+    if ! patch -N -d "$FREEBSD_SRC/usr/src" -p1 < "$FREEBSD_PATCH"; then
+        error "Failed to apply FreeBSD patch ($FREEBSD_PATCH). Re-run with --rebuild for a clean tree."
+    fi
+    sha256_file "$FREEBSD_PATCH" > "$PATCH_STAMP"
 fi
 
 KERNCONF_FILE="$SCRIPT_DIR/$KERNCONF"
@@ -159,8 +194,64 @@ cp "$KERNCONF_FILE" "$FREEBSD_SRC/usr/src/sys/arm/conf/$KERNCONF"
 
 # --- Step 4: Build world and kernel inside Docker -----------------------------
 
-if docker run --rm -v "$ROOTFS_VOLUME":/work/rootfs "$DOCKER_IMAGE" test -f /work/rootfs/.cubiebsd-configured 2>/dev/null && [ "$REBUILD" -eq 0 ]; then
-    info "System already built, skipping (use --rebuild to force)"
+ROOTFS_CONFIGURED=0
+if docker run --rm -v "$ROOTFS_VOLUME":/work/rootfs "$DOCKER_IMAGE" test -f /work/rootfs/.cubiebsd-configured 2>/dev/null; then
+    ROOTFS_CONFIGURED=1
+fi
+
+PATCH_HASH=""
+if [ -f "$FREEBSD_PATCH" ]; then
+    PATCH_HASH="$(cat "$PATCH_STAMP" 2>/dev/null || true)"
+    if [ -z "$PATCH_HASH" ]; then
+        PATCH_HASH="$(sha256_file "$FREEBSD_PATCH")"
+    fi
+fi
+
+if [ "$ROOTFS_CONFIGURED" -eq 1 ] && [ "$REBUILD" -eq 0 ]; then
+    ROOTFS_PATCH_HASH="$(docker run --rm -v "$ROOTFS_VOLUME":/work/rootfs "$DOCKER_IMAGE" sh -c 'cat /work/rootfs/.cubiebsd-freebsd.patch.sha256 2>/dev/null || true' | tr -d '\r\n')"
+
+    if [ -n "$PATCH_HASH" ] && [ "$PATCH_HASH" != "$ROOTFS_PATCH_HASH" ]; then
+        info "FreeBSD patch changed; rebuilding kernel only..."
+
+        # Cap parallelism to avoid OOM in Docker Desktop during memory-intensive linking
+        NCPU="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
+        NPROC=$((NCPU > 8 ? 8 : NCPU))
+
+        MAKEPY="python3 tools/build/make.py --host-compiler-type=clang --cross-bindir=/usr/bin --no-clean"
+        SKIP_LLVM="-DWITHOUT_CLANG -DWITHOUT_LLD -DWITHOUT_LLVM_BINUTILS -DWITHOUT_LLDB -DWITHOUT_CTF -DWITHOUT_RESCUE -DWITHOUT_TESTS"
+        TGTFLAGS="TARGET=arm TARGET_ARCH=armv7"
+        BINTOOLS="NM=/usr/bin/nm OBJCOPY=/usr/bin/objcopy SIZE=/usr/bin/size STRINGS=/usr/bin/strings"
+
+        docker run --rm \
+            -e MAKEOBJDIRPREFIX=/usr/obj \
+            -v "$FREEBSD_SRC/usr/src":/build/freebsd-src \
+            -v "$FREEBSD_OBJ":/usr/obj \
+            -w /build/freebsd-src \
+            "$DOCKER_IMAGE" \
+            sh -c "
+                set -e
+                $MAKEPY buildkernel $TGTFLAGS KERNCONF=$KERNCONF $SKIP_LLVM $BINTOOLS -j$NPROC
+            "
+
+        info "Installing kernel to existing rootfs..."
+        docker run --rm \
+            -e MAKEOBJDIRPREFIX=/usr/obj \
+            -e CUBIEBSD_PATCH_HASH="$PATCH_HASH" \
+            -v "$FREEBSD_SRC/usr/src":/build/freebsd-src \
+            -v "$FREEBSD_OBJ":/usr/obj \
+            -v "$ROOTFS_VOLUME":/work/rootfs \
+            -w /build/freebsd-src \
+            "$DOCKER_IMAGE" \
+            sh -c "
+                set -e
+                $MAKEPY installkernel $TGTFLAGS DESTDIR=/work/rootfs KERNCONF=$KERNCONF $SKIP_LLVM -j$NPROC
+                if [ -n \"\$CUBIEBSD_PATCH_HASH\" ]; then
+                    echo \"\$CUBIEBSD_PATCH_HASH\" > /work/rootfs/.cubiebsd-freebsd.patch.sha256
+                fi
+            "
+    else
+        info "System already built, skipping (use --rebuild to force)"
+    fi
 else
     # Cap parallelism to avoid OOM in Docker Desktop during memory-intensive linking
     NCPU="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)"
@@ -221,6 +312,7 @@ else
 
     info "Configuring rootfs..."
     docker run --rm \
+        -e CUBIEBSD_PATCH_HASH="$PATCH_HASH" \
         -v "$ROOTFS_VOLUME":/work/rootfs \
         "$DOCKER_IMAGE" \
         sh -c '
@@ -241,8 +333,10 @@ growfs_enable="YES"
 EOF
 
             cat > /work/rootfs/boot/loader.conf << EOF
-fdt_file="/boot/dtb/sun4i-a10-cubieboard.dtb"
-console="comconsole"
+# Prefer the EFI-provided DTB so we preserve the U-Boot injected
+# `simple-framebuffer` node (needed for HDMI handoff via vt_simplefb).
+boot_multicons="YES"
+console="comconsole,vidconsole"
 comconsole_speed="115200"
 EOF
 
@@ -254,47 +348,50 @@ EOF
             fi
 
             mkdir -p /work/rootfs/boot/msdos
+            if [ -n "$CUBIEBSD_PATCH_HASH" ]; then
+                echo "$CUBIEBSD_PATCH_HASH" > /work/rootfs/.cubiebsd-freebsd.patch.sha256
+            fi
             touch /work/rootfs/.cubiebsd-configured
         '
     info "Rootfs configured (Docker volume: $ROOTFS_VOLUME)"
+fi
 
-    # Copy artifacts out
-    info "Extracting kernel artifacts..."
-    KERN_OBJ="$FREEBSD_OBJ/build/freebsd-src/arm.armv7/sys/$KERNCONF"
+# Copy artifacts out (always, even for kernel-only rebuild)
+info "Extracting kernel artifacts..."
+KERN_OBJ="$FREEBSD_OBJ/build/freebsd-src/arm.armv7/sys/$KERNCONF"
 
-    if [ ! -d "$KERN_OBJ" ]; then
-        # Try alternate object directory layout
-        KERN_OBJ="$(find "$FREEBSD_OBJ" -type d -name "$KERNCONF" 2>/dev/null | head -1)"
-    fi
+if [ ! -d "$KERN_OBJ" ]; then
+    # Try alternate object directory layout
+    KERN_OBJ="$(find "$FREEBSD_OBJ" -type d -name "$KERNCONF" 2>/dev/null | head -1)"
+fi
 
-    if [ -z "$KERN_OBJ" ] || [ ! -d "$KERN_OBJ" ]; then
-        error "Cannot find kernel build output. Check Docker build logs."
-    fi
+if [ -z "$KERN_OBJ" ] || [ ! -d "$KERN_OBJ" ]; then
+    error "Cannot find kernel build output. Check Docker build logs."
+fi
 
-    cp "$KERN_OBJ/kernel" "$KERNEL_ARTIFACT/kernel"
+cp "$KERN_OBJ/kernel" "$KERNEL_ARTIFACT/kernel"
 
-    # Copy only .ko module files (skip .o, .debug, .full, .kld build intermediates)
-    if [ -d "$KERN_OBJ/modules" ]; then
-        rm -rf "$KERNEL_ARTIFACT/modules"
-        mkdir -p "$KERNEL_ARTIFACT/modules"
-        find "$KERN_OBJ/modules" -name "*.ko" -exec cp {} "$KERNEL_ARTIFACT/modules/" \;
-    fi
+# Copy only .ko module files (skip .o, .debug, .full, .kld build intermediates)
+if [ -d "$KERN_OBJ/modules" ]; then
+    rm -rf "$KERNEL_ARTIFACT/modules"
+    mkdir -p "$KERNEL_ARTIFACT/modules"
+    find "$KERN_OBJ/modules" -name "*.ko" -exec cp {} "$KERNEL_ARTIFACT/modules/" \;
+fi
 
-    info "Kernel built: $KERNEL_ARTIFACT/kernel"
+info "Kernel built: $KERNEL_ARTIFACT/kernel"
 
-    # Extract makefs and mkimg host tools (built by _bootstrap-tools)
-    info "Extracting image tools (makefs, mkimg)..."
-    MAKEFS_BIN="$(find "$FREEBSD_OBJ" -path "*/legacy/bin/makefs" -type f 2>/dev/null | head -1)"
-    MKIMG_BIN="$(find "$FREEBSD_OBJ" -path "*/legacy/bin/mkimg" -type f 2>/dev/null | head -1)"
+# Extract makefs and mkimg host tools (built by _bootstrap-tools)
+info "Extracting image tools (makefs, mkimg)..."
+MAKEFS_BIN="$(find "$FREEBSD_OBJ" -path "*/legacy/bin/makefs" -type f 2>/dev/null | head -1)"
+MKIMG_BIN="$(find "$FREEBSD_OBJ" -path "*/legacy/bin/mkimg" -type f 2>/dev/null | head -1)"
 
-    if [ -n "$MAKEFS_BIN" ] && [ -n "$MKIMG_BIN" ]; then
-        cp "$MAKEFS_BIN" "$TOOLS_ARTIFACT/makefs"
-        cp "$MKIMG_BIN" "$TOOLS_ARTIFACT/mkimg"
-        chmod +x "$TOOLS_ARTIFACT/makefs" "$TOOLS_ARTIFACT/mkimg"
-        info "Image tools: $TOOLS_ARTIFACT/makefs, $TOOLS_ARTIFACT/mkimg"
-    else
-        error "Could not find makefs/mkimg in build output. _build-tools may have failed."
-    fi
+if [ -n "$MAKEFS_BIN" ] && [ -n "$MKIMG_BIN" ]; then
+    cp "$MAKEFS_BIN" "$TOOLS_ARTIFACT/makefs"
+    cp "$MKIMG_BIN" "$TOOLS_ARTIFACT/mkimg"
+    chmod +x "$TOOLS_ARTIFACT/makefs" "$TOOLS_ARTIFACT/mkimg"
+    info "Image tools: $TOOLS_ARTIFACT/makefs, $TOOLS_ARTIFACT/mkimg"
+else
+    error "Could not find makefs/mkimg in build output. _build-tools may have failed."
 fi
 
 # --- Step 5: Verify ----------------------------------------------------------
